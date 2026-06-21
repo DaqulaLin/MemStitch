@@ -56,7 +56,8 @@ Once booted, the gateway routes are active on `http://localhost:8000`:
 
 Context-Stitcher includes a responsive developer portal to monitor physical cache block states (idle, private allocations, shared/stitched pages, security alarms) in real time.
 
-![Dashboard Preview](assets/dashboard_preview.png)
+![Dashboard Top](assets/dashboard_top.png)
+![Dashboard Bottom](assets/dashboard_bottom.png)
 
 ---
 
