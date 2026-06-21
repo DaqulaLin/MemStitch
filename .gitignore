@@ -1,0 +1,32 @@
+# Python environment & compilation
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.conda/
+env/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Private Test and Benchmarking Scripts (Per User Request)
+tests/
+benchmarks/
+
+# IDE, OS, & System files
+.gemini/
+.system_generated/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local logs & cache
+*.log
+*.tmp
+.ipynb_checkpoints/
+
+# Private Chinese Documentation (Per User Request)
+docs/

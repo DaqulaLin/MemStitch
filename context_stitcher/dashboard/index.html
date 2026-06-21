@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Context-Stitcher // Zero-Copy Context Mesh Gateway</title>
+    <!-- Google Fonts: Outfit and Fira Code -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for futuristic icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-base: #080b11;
+            --bg-surface: rgba(17, 22, 37, 0.7);
+            --bg-card: rgba(22, 28, 45, 0.4);
+            --border-glow: rgba(0, 240, 255, 0.15);
+            --border-light: rgba(255, 255, 255, 0.08);
+            
+            /* Curated Harmonies */
+            --color-primary: #00f0ff; /* Neon Cyan */
+            --color-secondary: #7000ff; /* Purple */
+            --color-success: #00ff87; /* Emerald */
+            --color-warning: #ffd31d; /* Gold */
+            --color-danger: #ff2a5f; /* Ruby Pink */
+            --color-text-main: #f3f4f6;
+            --color-text-muted: #9ca3af;
+            
+            --glow-cyan: 0 0 15px rgba(0, 240, 255, 0.4);
+            --glow-emerald: 0 0 15px rgba(0, 255, 135, 0.4);
+            --glow-ruby: 0 0 15px rgba(255, 42, 95, 0.4);
+            
+            --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--color-text-main);
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 114, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(112, 0, 255, 0.05) 0%, transparent 40%);
+            min-height: 100vh;
+        }
+
+        /* Header Style */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 3rem;
+            border-bottom: 1px solid var(--border-light);
+            background: rgba(8, 11, 17, 0.85);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            font-size: 1.75rem;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.3));
+            animation: pulse-glow 2s infinite alternate;
+        }
+
+        .logo-title {
+            font-weight: 700;
+            font-size: 1.5rem;
+            letter-spacing: 1px;
+            background: linear-gradient(to right, #ffffff, #93c5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-badge {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.75rem;
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--color-primary);
+            padding: 2px 8px;
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        .status-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--color-text-muted);
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--color-success);
+            box-shadow: 0 0 8px var(--color-success);
+            animation: pulse-dot 1.5s infinite;
+        }
+
+        /* App Container */
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem 3rem;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 2rem;
+        }
+
+        /* Card base style */
+        .glass-card {
+            background: var(--bg-surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            transition: var(--transition-smooth);
+        }
+
+        .glass-card:hover {
+            border-color: var(--border-glow);
+            box-shadow: 0 12px 40px rgba(0, 240, 255, 0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-title i {
+            color: var(--color-primary);
+        }
+
+        /* Control Panel Styles */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input, textarea {
+            width: 100%;
+            background: rgba(8, 11, 17, 0.6);
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            color: var(--color-text-main);
+            padding: 0.75rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: var(--transition-smooth);
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 8px rgba(0, 240, 255, 0.2);
+            background: rgba(8, 11, 17, 0.8);
+        }
+
+        .row-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        textarea {
+            resize: none;
+            min-height: 120px;
+        }
+
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 15px rgba(112, 0, 255, 0.3);
+            transition: var(--transition-smooth);
+        }
+
+        .btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 240, 255, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-light);
+            color: var(--color-text-main);
+            box-shadow: none;
+            margin-top: 0.5rem;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--color-text-muted);
+            box-shadow: none;
+        }
+
+        /* Preset Scenarios */
+        .presets-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .preset-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            padding: 0.75rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: var(--transition-smooth);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preset-item:hover {
+            border-color: var(--color-primary);
+            background: rgba(0, 240, 255, 0.05);
+        }
+
+        .preset-name {
+            font-weight: 600;
+            color: var(--color-primary);
+        }
+
+        /* Main Panel Styles */
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Metrics grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+        }
+
+        .metric-card {
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--color-primary);
+        }
+
+        .metric-card.success::before { background: var(--color-success); }
+        .metric-card.danger::before { background: var(--color-danger); }
+        .metric-card.warning::before { background: var(--color-warning); }
+
+        .metric-val {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: baseline;
+            gap: 0.25rem;
+        }
+
+        .metric-unit {
+            font-size: 0.875rem;
+            font-weight: 400;
+            color: var(--color-text-muted);
+        }
+
+        /* KV Cache Block Map Visualizer */
+        .blocks-visualizer {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--color-text-muted);
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+        }
+
+        /* Block Grid */
+        .blocks-grid {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 6px;
+            background: rgba(8, 11, 17, 0.4);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+        }
+
+        .block-cell {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            position: relative;
+            transition: var(--transition-smooth);
+        }
+
+        .block-cell:hover {
+            transform: scale(1.15);
+            z-index: 10;
+            border-color: #ffffff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Block Colors depending on State */
+        .block-cell.state-free {
+            background-color: rgba(255, 255, 255, 0.03);
+        }
+
+        .block-cell.state-allocated {
+            background: linear-gradient(135deg, #0072ff, #00c6ff);
+            border-color: rgba(0, 240, 255, 0.4);
+            box-shadow: var(--glow-cyan);
+        }
+
+        .block-cell.state-shared {
+            background: linear-gradient(135deg, #00ff87, #60efff);
+            border-color: rgba(0, 255, 135, 0.4);
+            box-shadow: var(--glow-emerald);
+        }
+
+        .block-cell.state-violated {
+            background: linear-gradient(135deg, #f857a6, #ff5858);
+            border-color: rgba(255, 42, 95, 0.4);
+            box-shadow: var(--glow-ruby);
+        }
+
+        /* Block Tooltip style */
+        .block-tooltip {
+            position: absolute;
+            background: rgba(8, 12, 24, 0.95);
+            border: 1px solid var(--color-primary);
+            border-radius: 6px;
+            padding: 0.75rem;
+            font-size: 0.75rem;
+            z-index: 1000;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+            width: 220px;
+            font-family: 'Fira Code', monospace;
+            line-height: 1.4;
+        }
+
+        /* Live Terminal & Logs */
+        .terminal-panel {
+            background: #05070b;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            overflow: hidden;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .terminal-header {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 0.5rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.8rem;
+            color: var(--color-text-muted);
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        .terminal-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #ff5f56;
+        }
+        .terminal-dot:nth-child(2) { background-color: #ffbd2e; }
+        .terminal-dot:nth-child(3) { background-color: #27c93f; }
+
+        .terminal-body {
+            padding: 1rem;
+            height: 220px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: #38bdf8;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .log-item {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .log-timestamp {
+            color: var(--color-text-muted);
+            flex-shrink: 0;
+        }
+
+        .log-tag {
+            color: var(--color-secondary);
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .log-tag.success { color: var(--color-success); }
+        .log-tag.danger { color: var(--color-danger); }
+        .log-tag.info { color: var(--color-primary); }
+
+        .log-msg {
+            color: var(--color-text-main);
+            word-break: break-all;
+        }
+
+        /* Policy Configuration Panel */
+        .policy-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .policy-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            max-height: 180px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .policy-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .policy-mapping {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .policy-mapping .arrow {
+            color: var(--color-primary);
+            font-size: 0.75rem;
+        }
+
+        .policy-agent {
+            font-weight: 600;
+            color: var(--color-text-main);
+        }
+
+        .policy-agent.source {
+            color: var(--color-warning);
+        }
+
+        .policy-agent.target {
+            color: var(--color-primary);
+        }
+
+        .policy-remove {
+            color: var(--color-danger);
+            cursor: pointer;
+            font-size: 0.9rem;
+            background: none;
+            border: none;
+            padding: 4px;
+            transition: var(--transition-smooth);
+        }
+
+        .policy-remove:hover {
+            transform: scale(1.1);
+        }
+
+        .policy-add-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .policy-add-form select {
+            padding: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .btn-mini {
+            background: var(--color-primary);
+            border: none;
+            color: black;
+            border-radius: 4px;
+            padding: 0.5rem 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: var(--transition-smooth);
+        }
+
+        .btn-mini:hover {
+            background: var(--color-success);
+        }
+
+        /* Animations */
+        @keyframes pulse-glow {
+            from {
+                text-shadow: 0 0 5px rgba(0, 240, 255, 0.2);
+            }
+            to {
+                text-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
+            }
+        }
+
+        @keyframes pulse-dot {
+            0% {
+                box-shadow: 0 0 0 0 rgba(0, 255, 135, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 8px rgba(0, 255, 135, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 255, 135, 0);
+            }
+        }
+
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Responsive styling */
+        @media(max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <i class="fa-solid fa-network-wired logo-icon"></i>
+            <span class="logo-title">CONTEXT-STITCHER</span>
+            <span class="logo-badge">v0.1.0</span>
+        </div>
+        <div class="status-container">
+            <div class="status-indicator"></div>
+            <span>INFERENCE MESH GATEWAY ACTIVE</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Sidebar Controls -->
+        <aside style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fa-solid fa-sliders"></i> Control Console</span>
+                </div>
+                
+                <form id="completion-form">
+                    <div class="form-group">
+                        <label for="agent_id">Requesting Agent</label>
+                        <select id="agent_id">
+                            <option value="AgentA">Agent A (Legal Auditor)</option>
+                            <option value="AgentB">Agent B (Financial Compliance)</option>
+                            <option value="AgentC">Agent C (Foreign Auditor)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="row-group">
+                        <div class="form-group">
+                            <label for="session_id">Session ID</label>
+                            <input type="text" id="session_id" placeholder="Auto-generate" />
+                        </div>
+                        <div class="form-group">
+                            <label for="max_tokens">Max Gen Tokens</label>
+                            <input type="number" id="max_tokens" value="30" min="1" max="100" />
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="prompt">Prompt Context</label>
+                        <textarea id="prompt" placeholder="Type a long text or select a preset scenario below..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn" id="btn-submit">
+                        <i class="fa-solid fa-paper-plane"></i> Run Agent Execution
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btn-reset">
+                        <i class="fa-solid fa-arrows-rotate"></i> Clear Gateway State
+                    </button>
+                </form>
+            </div>
+
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fa-solid fa-book-open"></i> Preset Scenarios</span>
+                </div>
+                <div class="presets-list">
+                    <div class="preset-item" onclick="loadScenario('legal_audit')">
+                        <div>
+                            <div class="preset-name">1. Legal Audit (Agent A)</div>
+                            <span style="color: var(--color-text-muted); font-size: 0.75rem;">Processes long legal contract text.</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color: var(--color-text-muted);"></i>
+                    </div>
+                    
+                    <div class="preset-item" onclick="loadScenario('financial_compliance')">
+                        <div>
+                            <div class="preset-name">2. Financial Compliance (Agent B)</div>
+                            <span style="color: var(--color-text-muted); font-size: 0.75rem;">Reads contract, evaluates compliance. (Matches 80% prefix!)</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color: var(--color-text-muted);"></i>
+                    </div>
+
+                    <div class="preset-item" onclick="loadScenario('security_violation')">
+                        <div>
+                            <div class="preset-name">3. Foreign Auditor Leak (Agent C)</div>
+                            <span style="color: var(--color-text-muted); font-size: 0.75rem;">Tries to read contract context. Intercepted by Gate!</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right" style="color: var(--color-text-muted);"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Security Gate Policy Control -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fa-solid fa-shield-halved"></i> Zero-Trust Gate</span>
+                </div>
+                <div class="policy-container">
+                    <div class="policy-list" id="policy-list">
+                        <!-- Populated by JS -->
+                    </div>
+                    <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.05); margin: 0.5rem 0;" />
+                    <div class="policy-add-form">
+                        <select id="policy-owner" title="Owner Agent">
+                            <option value="AgentA">AgentA</option>
+                            <option value="AgentB">AgentB</option>
+                            <option value="AgentC">AgentC</option>
+                        </select>
+                        <select id="policy-reader" title="Allowed Reader">
+                            <option value="AgentA">AgentA</option>
+                            <option value="AgentB">AgentB</option>
+                            <option value="AgentC">AgentC</option>
+                        </select>
+                        <button class="btn-mini" onclick="addNewPolicy()" title="Add Permission Rule"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Panel Details -->
+        <main class="main-panel">
+            
+            <!-- Live Performance Indicators -->
+            <div class="metrics-grid">
+                <div class="glass-card metric-card success">
+                    <label>Prefill Latency Saved</label>
+                    <div class="metric-val" id="metric-latency-saved">0 <span class="metric-unit">ms</span></div>
+                </div>
+                <div class="glass-card metric-card">
+                    <label>Zero-Copy Memory Saved</label>
+                    <div class="metric-val" id="metric-memory-saved">0 <span class="metric-unit">%</span></div>
+                </div>
+                <div class="glass-card metric-card warning">
+                    <label>Stitched KV Blocks</label>
+                    <div class="metric-val" id="metric-stitched-blocks">0 <span class="metric-unit">blocks</span></div>
+                </div>
+                <div class="glass-card metric-card danger">
+                    <label>Intrusions Blocked</label>
+                    <div class="metric-val" id="metric-violations">0 <span class="metric-unit">alarms</span></div>
+                </div>
+            </div>
+
+            <!-- Block Manager physical layout grid -->
+            <div class="glass-card blocks-visualizer">
+                <div class="card-header" style="margin-bottom: 0.5rem;">
+                    <span class="card-title"><i class="fa-solid fa-microchip"></i> Physical GPU KV Cache Blocks Visualizer</span>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);"></div>
+                            <span>Free / Idle</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #0072ff, #00c6ff);"></div>
+                            <span>Allocated (Private)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #00ff87, #60efff);"></div>
+                            <span>Stitched (Zero-Copy Shared)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: linear-gradient(135deg, #f857a6, #ff5858);"></div>
+                            <span>Security Fault / Locked</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Blocks grid container -->
+                <div class="blocks-grid" id="blocks-grid">
+                    <!-- JS builds 256 cells -->
+                </div>
+            </div>
+
+            <!-- Trace Logging & Console -->
+            <div class="terminal-panel">
+                <div class="terminal-header">
+                    <span>CONTEXT-STITCHER GATEWAY TRACE DEBUGGER</span>
+                    <div class="terminal-controls">
+                        <div class="terminal-dot"></div>
+                        <div class="terminal-dot"></div>
+                        <div class="terminal-dot"></div>
+                    </div>
+                </div>
+                <div class="terminal-body" id="terminal-logs">
+                    <div class="log-item">
+                        <span class="log-timestamp">[04:40:00]</span>
+                        <span class="log-tag info">[SYSTEM]</span>
+                        <span class="log-msg">Context-Stitcher Gate initialized. Awaiting pipeline triggers...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Output Generation Console -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <span class="card-title"><i class="fa-solid fa-code"></i> LLM Assistant Generation Response</span>
+                </div>
+                <div style="font-family: 'Fira Code', monospace; font-size: 0.9rem; background: rgba(5, 7, 11, 0.6); padding: 1.25rem; border-radius: 6px; border: 1px solid var(--border-light); min-height: 80px;" id="output-response">
+                    <span style="color: var(--color-text-muted);">Run execution to generate responses...</span>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Hidden block tooltip -->
+    <div class="block-tooltip" id="block-tooltip"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
