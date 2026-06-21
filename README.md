@@ -56,8 +56,7 @@ Once booted, the gateway routes are active on `http://localhost:8000`:
 
 Context-Stitcher includes a responsive developer portal to monitor physical cache block states (idle, private allocations, shared/stitched pages, security alarms) in real time.
 
-> 💡 **[ IMAGE PLACEHOLDER - Insert Dashboard Screenshot here: docs/images/dashboard_preview.png ]**
-> *(Open http://localhost:8000 in your browser, capture the glassmorphic interface, and save the image at this path)*
+![Dashboard Preview](assets/dashboard_preview.png)
 
 ---
 
@@ -162,14 +161,4 @@ curl -X DELETE http://localhost:8000/policy \
   -d '{"owner_agent": "AgentA", "allowed_reader": "AgentB"}'
 ```
 
----
 
-## 💎 Sponsorship & Commercial Tiers
-
-This repository hosts the open-source control routing, Merkle hash fingerprint structures (`hasher`), and visual monitoring dashboard for Context-Stitcher.
-
-For enterprise environments requiring production deployment on real GPU hardware, we offer commercial licenses and custom modules:
-1. **GPU Engine Connectors (vLLM / CUDA)**: Adaptors binding directly to vLLM's `BlockSpaceManager` and CUDA memory pointers.
-2. **Distributed Context Mesh**: Enterprise nodes facilitating multi-host KV Cache pointer transfers via NCCL/RDMA networks.
-
-> 📞 **For commercial inquiries & licenses**: [ SPONSORSHIP/INQUIRY CONTACT PLACEHOLDER - Please fill in your email or GitHub Sponsors Link ]
