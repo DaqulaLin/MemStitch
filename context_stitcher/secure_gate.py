@@ -25,9 +25,11 @@ class SecureGate:
     def authorize_stitch(self, owner_agent: str, requester_agent: str, block_id: int = None) -> bool:
         """
         Validates if the requester_agent is allowed to stitch a block owned by owner_agent.
+        Treats missing owner_agent as unauthorized to avoid accidental allow.
         """
+        # Missing or empty owner should be treated as DENY to avoid accidental authorization.
         if not owner_agent:
-            return True
+            return False
             
         if owner_agent == requester_agent:
             return True

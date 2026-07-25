@@ -1,4 +1,5 @@
 import uuid
+import os
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,9 +16,18 @@ app = FastAPI(
 )
 
 # Enable CORS for the local developer dashboard
+# Use ALLOWED_ORIGINS environment variable (comma-separated) to restrict origins in production.
+# Default to the local dashboard only to avoid exposing the API to arbitrary origins.
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "")
+if allowed_origins_env:
+    allow_origins = [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
+else:
+    # Default to local dashboard origin; override in production via ALLOWED_ORIGINS
+    allow_origins = ["http://localhost:8000"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allow_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
